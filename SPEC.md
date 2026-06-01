@@ -153,11 +153,13 @@ Verifiers **MUST** report one of the following reason codes on failure, and **SH
 
 Namespaces are first-come-first-served via PR to this repository. The following are reserved as of v1.0:
 
-| Namespace | Owner | Application |
-|---|---|---|
-| `tmm-proof` | Kirke Labs | [TheMarketingMachine](https://www.themarketingmachine.app) — marketing-post proofs. Predates this spec. |
-| `sk-proof` | Steve Kirton | `stevekirton.com` — thought-leadership article anchors. |
-| `atl-proof` | Kirke Labs | Atelier — bank-account transaction transparency (planned). |
+Per §3.3, the on-chain note is `<namespace>-proof:sha256:<hex>`. The `-proof:sha256:` suffix is a literal part of the wire format; the namespace itself is just the short prefix. So TheMarketingMachine's existing on-chain notes (`tmm-proof:sha256:…`) correspond to namespace **`tmm`**, not `tmm-proof`.
+
+| Namespace | On-chain note prefix | Owner | Application |
+|---|---|---|---|
+| `tmm` | `tmm-proof:sha256:` | Kirke Labs | [TheMarketingMachine](https://www.themarketingmachine.app) — marketing-post proofs. Predates this spec. |
+| `sk` | `sk-proof:sha256:` | Steve Kirton | `stevekirton.com` — thought-leadership article anchors. |
+| `atl` | `atl-proof:sha256:` | Kirke Labs | Atelier — bank-account transaction transparency (planned). |
 
 To reserve a new namespace, open a PR adding a row to this table with the namespace, contact email or organisation, and a one-line description of the application. The namespace **MUST** comply with §3.3.
 

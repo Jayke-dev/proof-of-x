@@ -1,0 +1,23 @@
+{
+  "name": "proof-of-x-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reference implementations of the proof-of-x v1.0 protocol. Spec lives at SPEC.md; SDKs live under packages/.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "homepage": "https://github.com/Jayke-dev/proof-of-x",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jayke-dev/proof-of-x"
+  }
+}
