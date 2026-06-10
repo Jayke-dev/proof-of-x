@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Provenance beats plausibility — proof-of-x example</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./verify.js" defer></script>
+
+  <!--
+    THE PROOF ISLAND. This <script> is the single source of truth the verifier reads.
+    `content` is the exact string that was hashed (NOT the rendered HTML around it) —
+    keep them identical to what you publish, or verification will fail.
+
+    This template ships as status:"pending" because anchoring needs YOUR wallet. After
+    you anchor the hash (web/anchor.html), edit two fields and the panel turns green:
+        "status": "anchored",
+        "txId":   "<your transaction id>"
+  -->
+  <script type="application/proof-of-x+json" id="proof-of-x">
+  {
+    "namespace": "acme",
+    "title": "Provenance beats plausibility",
+    "canonicalUrl": "https://example.com/posts/provenance-beats-plausibility",
+    "resourceId": "provenance-beats-plausibility",
+    "status": "pending",
+    "txId": "",
+    "content": "Provenance beats plausibility.\n\nWhen anyone can generate fluent text, the scarce thing is being able to prove who wrote it first — and that it has not changed since. This page is a proof-of-x example: its exact text is fingerprinted with SHA-256 and anchored on Algorand, so authorship and timing are checkable by anyone, with no need to trust this server.\n"
+  }
+  </script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Example post</p>
+    <h1>Provenance beats plausibility</h1>
+
+    <p>When anyone can generate fluent text, the scarce thing is being able to prove who wrote it first — and that it has not changed since. This page is a proof-of-x example: its exact text is fingerprinted with SHA-256 and anchored on Algorand, so authorship and timing are checkable by anyone, with no need to trust this server.</p>
+
+    <!-- Provenance panel. Render whatever you like; this is just an example surface
+         for the SHA-256, the on-chain link, and the in-page verify button. -->
+    <aside class="provenance">
+      <p class="eyebrow">Provenance · Algorand</p>
+      <p>This text’s fingerprint is recorded on Algorand. Verify it yourself — your browser re-hashes the text above and checks the on-chain note.</p>
+      <dl>
+        <div><dt>SHA-256</dt><dd>2cc292a298215f5900c868c78de00836cf6eeb9f18b8e18e74a93843605db46f</dd></div>
+        <div><dt>Status</dt><dd>pending — anchor it to go live</dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" data-verify-here>Verify on this page</button>
+        <a href="./verify.html">Open the verifier ↗</a>
+      </div>
+      <p class="provenance-result" data-verify-result hidden></p>
+    </aside>
+  </main>
+</body>
+</html>

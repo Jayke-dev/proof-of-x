@@ -1,0 +1,6 @@
+{
+  "_comment": "Published signer allowlist (SPEC §9.1). The verifier trusts ONLY the addresses listed here — a valid hash signed by a wallet that is NOT on this list is flagged 'unrecognised'. Replace the values below with your own before going live; keep this file at a stable, public URL so anyone can audit who is allowed to sign your proofs.",
+  "namespace": "acme",
+  "owner": "Acme Publishing",
+  "anchorAddresses": []
+}

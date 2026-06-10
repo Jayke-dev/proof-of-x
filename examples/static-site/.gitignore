@@ -1,0 +1,3 @@
+# Build artifact produced by web/build-anchor-deps.sh (≈1 MB bundled Pera + algosdk)
+web/vendor/
+node_modules/
