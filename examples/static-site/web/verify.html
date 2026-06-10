@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify — proof-of-x example</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./verify.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">proof-of-x · Algorand</p>
+    <h1>Don’t trust. Verify.</h1>
+    <p class="lead">Every page published through this workflow is fingerprinted with SHA-256 and signed onto Algorand before it goes live. Paste a page URL (or open <a href="./example-post.html">the example post</a>) — your browser re-hashes the text and checks it against the on-chain record. Nothing is taken on faith.</p>
+
+    <div id="verify-app">
+      <noscript><p>Verification runs in your browser and needs JavaScript. Each post also links directly to its transaction on an Algorand explorer.</p></noscript>
+    </div>
+
+    <hr>
+    <h2>How it works</h2>
+    <p class="lead">Three independently reproducible steps:</p>
+    <ul>
+      <li><strong>Fingerprint.</strong> The exact source text is NFC-normalised and hashed with SHA-256 — a 64-character fingerprint that changes if a single character changes (SPEC §3).</li>
+      <li><strong>Anchor.</strong> That fingerprint goes in the note field of a 0-ALGO self-payment, signed by the publisher’s wallet. The chain timestamps it permanently and publicly (SPEC §3.4).</li>
+      <li><strong>Verify.</strong> Your browser re-hashes the text, confirms it matches the on-chain note, and checks the signer is on the publisher’s <a href="./proof-identity.json">published wallet list</a> (SPEC §9.1).</li>
+    </ul>
+    <p>It proves a specific text existed, in this exact byte-form, signed by this wallet, at or before a specific block. It does <em>not</em> claim the ideas are correct or original — only first-publication, authorship, and timing.</p>
+  </main>
+</body>
+</html>

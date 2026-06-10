@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anchor a proof-of-x hash (Algorand · Pera)</title>
+  <!--
+    Step 2 of the workflow: sign a hash on-chain with a real wallet, in the browser.
+
+    This builds a 0-ALGO self-payment whose note is `<namespace>-proof:sha256:<hash>`
+    (SPEC §3.4) and signs it with Pera. It is equivalent to the SDK's buildAnchorTxn()
+    + anchor(), but inlined so the only browser dependency is the algosdk + Pera bundle
+    (which has no clean no-build CDN path — see web/build-anchor-deps.sh).
+
+    Run web/build-anchor-deps.sh ONCE to produce web/vendor/anchor-deps.js, then open
+    this file over http (e.g. `npx serve examples/static-site/web`). Pera needs a
+    real origin; file:// will not connect.
+  -->
+  <style>
+    :root { color-scheme: light dark; --fg:#16181d; --bg:#fbfbfa; --muted:#6b7280; --line:#d9dbe0; --accent:#1f6feb; --ok:#0a7d49; --err:#c2410c; --card:#ffffff; }
+    @media (prefers-color-scheme: dark) { :root { --fg:#e8eaed; --bg:#0d1117; --muted:#9aa4b2; --line:#2a2f3a; --accent:#4d8bff; --ok:#3fb27f; --err:#ff7a59; --card:#161b22; } }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+    main { max-width:620px; margin:0 auto; padding:48px 24px 80px; }
+    h1 { font-size:1.55rem; letter-spacing:-0.02em; margin:0 0 6px; }
+    p.sub { color:var(--muted); margin:0 0 28px; }
+    label { display:block; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin:18px 0 7px; }
+    input { width:100%; padding:12px 13px; background:var(--card); border:1px solid var(--line); border-radius:8px; color:var(--fg); font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:0.9rem; }
+    input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    .row > div:first-child { flex:0 0 130px; }
+    .row > div:last-child { flex:1 1 280px; }
+    button { margin-top:22px; padding:12px 20px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-weight:650; font-size:0.95rem; cursor:pointer; }
+    button:disabled { opacity:0.5; cursor:default; }
+    button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); margin-left:10px; }
+    .note { margin-top:16px; padding:11px 14px; border-left:3px solid var(--accent); background:color-mix(in srgb, var(--accent) 8%, transparent); border-radius:0 8px 8px 0; font-size:0.88rem; color:var(--muted); }
+    #out { margin-top:26px; }
+    .ok { color:var(--ok); } .err { color:var(--err); }
+    code { font-family:ui-monospace,"SF Mono",Menlo,monospace; word-break:break-all; background:color-mix(in srgb, var(--fg) 7%, transparent); padding:2px 6px; border-radius:5px; font-size:0.85em; }
+    .result { padding:18px 20px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+    .result dt { font-size:0.64rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-top:12px; }
+    .result dd { margin:4px 0 0; }
+    a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Anchor a proof-of-x hash</h1>
+    <p class="sub">Signs a 0-ALGO self-payment whose note is <code>&lt;namespace&gt;-proof:sha256:&lt;hash&gt;</code> with your Pera wallet. Defaults to Algorand <strong>mainnet</strong> (~0.001 ALGO fee). Use a testnet node + a testnet wallet while you experiment.</p>
+
+    <div class="row">
+      <div>
+        <label for="ns">Namespace</label>
+        <input id="ns" value="acme" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="hash">SHA-256 hash (from <code>cli/hash.mjs</code>)</label>
+        <input id="hash" placeholder="64 lowercase hex characters" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <label for="algod">Algod URL</label>
+    <input id="algod" value="https://mainnet-api.algonode.cloud" autocomplete="off" spellcheck="false">
+
+    <div>
+      <button id="go" type="button">Connect Pera &amp; sign</button>
+      <button id="disconnect" class="ghost" type="button" hidden>Disconnect</button>
+    </div>
+
+    <p class="note">This page talks only to Pera and to the Algod URL above. No key ever leaves your wallet. After it confirms, copy the <strong>transaction ID</strong> and run <code>node cli/verify.mjs &lt;file&gt; --ns &lt;ns&gt; --sender &lt;addr&gt; --tx &lt;txid&gt;</code>.</p>
+
+    <div id="out"></div>
+  </main>
+
+  <!-- Polyfills required by @perawallet/connect (WalletConnect v1) in a plain browser module. -->
+  <script>
+    window.global = window.global || window;
+    window.process = window.process || { env: {}, version: '', nextTick: function (f) { setTimeout(f, 0); } };
+    if (!window.Buffer) { window.Buffer = { isBuffer: function () { return false; } }; }
+  </script>
+  <script type="module">
+    const out = document.getElementById('out');
+    const nsEl = document.getElementById('ns');
+    const hashEl = document.getElementById('hash');
+    const algodEl = document.getElementById('algod');
+    const goBtn = document.getElementById('go');
+    const disBtn = document.getElementById('disconnect');
+
+    const steps = [];
+    function log(msg, cls) {
+      steps.push(cls ? '<span class="' + cls + '">' + msg + '</span>' : msg);
+      out.innerHTML = '<div class="result"><p style="margin:0 0 10px;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.6">Status</p>'
+        + steps.map(function (s) { return '<div style="margin:5px 0;font-size:13.5px;word-break:break-all">' + s + '</div>'; }).join('') + '</div>';
+    }
+    window.addEventListener('error', function (e) { log('JS error: ' + (e.message || e), 'err'); });
+    window.addEventListener('unhandledrejection', function (e) { log('Error: ' + ((e.reason && e.reason.message) || e.reason || e), 'err'); });
+
+    let algosdk, PeraWalletConnect, pera, address = null;
+
+    log('Loading wallet libraries…');
+    try {
+      const mod = await import('./vendor/anchor-deps.js');   // self-contained, esbuild-bundled (run build-anchor-deps.sh)
+      algosdk = mod.algosdk;
+      PeraWalletConnect = mod.PeraWalletConnect || (mod.default && mod.default.PeraWalletConnect) || mod.default;
+      if (typeof PeraWalletConnect !== 'function' || !algosdk || !algosdk.Algodv2) throw new Error('vendored bundle missing exports');
+      log('Libraries loaded ✓ — paste your hash and click the button.', 'ok');
+    } catch (e) {
+      log('Could not load the wallet libraries: ' + ((e && e.message) || e), 'err');
+      log('Did you run <code>bash web/build-anchor-deps.sh</code> first?');
+    }
+
+    function ensurePera() { if (!pera) pera = new PeraWalletConnect(); return pera; }
+    try { ensurePera().reconnectSession().then(function (a) { if (a && a.length) { address = a[0]; goBtn.textContent = 'Sign & submit proof'; disBtn.hidden = false; } }).catch(function () {}); } catch (e) {}
+
+    disBtn.addEventListener('click', function () {
+      try { if (pera) pera.disconnect(); } catch (e) {}
+      address = null; goBtn.textContent = 'Connect Pera & sign'; disBtn.hidden = true;
+    });
+
+    goBtn.addEventListener('click', async function () {
+      const ns = (nsEl.value || '').trim();
+      const hash = (hashEl.value || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{0,15}$/.test(ns)) { steps.length = 0; log('Enter a valid namespace (1–16 chars, /^[a-z0-9][a-z0-9-]{0,15}$/).', 'err'); return; }
+      if (!/^[0-9a-f]{64}$/.test(hash)) { steps.length = 0; log('Enter a valid 64-character hex hash.', 'err'); return; }
+      if (typeof PeraWalletConnect !== 'function') { steps.length = 0; log('Wallet library not loaded — reload (Ctrl+Shift+R) after building the bundle.', 'err'); return; }
+      goBtn.disabled = true; steps.length = 0;
+      try {
+        ensurePera();
+        if (!address) {
+          log('Opening Pera — scan the QR with Pera mobile, then approve the connection.');
+          const accs = await pera.connect();
+          address = accs[0];
+          goBtn.textContent = 'Sign & submit proof'; disBtn.hidden = false;
+          log('Connected: ' + address, 'ok');
+        }
+        log('Building the transaction…');
+        const algod = new algosdk.Algodv2('', (algodEl.value || '').trim(), 443);
+        // Equivalent to buildAnchorTxn({ namespace, hash, sender, algod }) from @kirkelabs/proof-of-x.
+        const note = new TextEncoder().encode(ns + '-proof:sha256:' + hash);
+        const sp = await algod.getTransactionParams().do();
+        const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({ sender: address, receiver: address, amount: 0, note, suggestedParams: sp });
+        log('Approve the transaction in Pera on your phone…');
+        const signed = await pera.signTransaction([[{ txn, signers: [address] }]]);
+        log('Submitting…');
+        const sent = await algod.sendRawTransaction(signed[0]).do();
+        const txid = sent.txid || sent.txId || sent;
+        const conf = await algosdk.waitForConfirmation(algod, txid, 8);
+        const round = conf['confirmed-round'] || conf.confirmedRound || '';
+        out.innerHTML = '<div class="result"><p class="ok"><strong>✓ Anchored.</strong></p>'
+          + '<dl><dt>Namespace</dt><dd><code>' + ns + '</code></dd>'
+          + '<dt>Transaction ID</dt><dd><code>' + txid + '</code></dd>'
+          + '<dt>Confirmed round</dt><dd>' + round + '</dd>'
+          + '<dt>Signer</dt><dd><code>' + address + '</code></dd>'
+          + '<dt>Explorer</dt><dd><a href="https://explorer.perawallet.app/tx/' + txid + '/" target="_blank" rel="noopener">view on-chain &#8599;</a></dd></dl>'
+          + '<p style="margin-top:16px">Now verify it: <code>node cli/verify.mjs &lt;file&gt; --ns ' + ns + ' --sender ' + address + ' --tx ' + txid + '</code></p></div>';
+      } catch (e) {
+        log('Failed: ' + ((e && e.message) || e), 'err');
+      } finally {
+        goBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

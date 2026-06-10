@@ -1,0 +1,14 @@
+{
+  "name": "proof-of-x-example-static-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end example: fingerprint → anchor (browser/Pera) → embed → verify, for a plain static site using @kirkelabs/proof-of-x.",
+  "scripts": {
+    "hash": "node cli/hash.mjs",
+    "verify": "node cli/verify.mjs"
+  },
+  "dependencies": {
+    "@kirkelabs/proof-of-x": "*"
+  }
+}

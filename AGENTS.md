@@ -27,12 +27,12 @@ The protocol generalises an existing production system at [TheMarketingMachine](
 | Golden vectors emitted | `packages/js/tests/golden.json` | `0825c73` |
 | SPEC §5 namespace-table fix (was `tmm-proof`, now `tmm`) | `SPEC.md` | `0825c73` |
 | This handover doc | `AGENTS.md`, `CLAUDE.md` | (this commit) |
+| `examples/static-site/` — end-to-end workflow (hash → browser-anchor → embed → verify) | `examples/static-site/` | (PR `examples/static-site-workflow`) |
 
 **Not yet shipped:**
 
 - Python SDK (`packages/python/`) — design committed in the original plan, not built.
 - CLI package (`packages/cli/`) — wraps the JS SDK; deferred.
-- Examples directory — comes with Phase 2 (`stevekirton.com`).
 - GitHub Actions (`.github/workflows/test.yml`, `publish.yml`) — deferred until first external PR or first publish.
 - npm publish under `@kirkelabs` scope — scope not registered yet.
 - SPEC §8 with real digests — placeholders still in place; the real digests live in `packages/js/tests/golden.json` and need to be transcribed in a 5-min commit.
@@ -179,7 +179,7 @@ Ordered by leverage; pick from the top if the user hasn't directed you elsewhere
 4. **GitHub Actions:** `.github/workflows/test.yml` (run `npm install && npm test --workspaces` on PR). Add `publish.yml` only after the npm scope is registered and the first version is ready.
 5. **npm scope registration.** `@kirkelabs` must be created on npmjs.com before `npm publish`. Free for OSS — `npm login` as the Kirke Labs npm account, then `npm org create kirkelabs`.
 6. **Integration test against Algorand testnet** (opt-in). Test wallet mnemonic in `INTEGRATION_TEST_MNEMONIC` env. Test: anchor a known string, poll indexer until visible, verify, assert `{valid: true}`. Then tamper, re-verify, assert `note-mismatch`. Skip by default.
-7. **Examples directory.** A `examples/static-site/` showing Astro + the SDK feeds Phase 2 (`stevekirton.com`).
+7. ~~**Examples directory.**~~ ✅ Shipped in `examples/static-site/` (PR `examples/static-site-workflow`). Built as a **plain static site, not Astro** as the original note suggested — deliberate: the example demonstrates content provenance with zero framework/build, which matches the SDK's dependency-light ethos and makes the browser anchor/verify tools copy-pasteable into any site. The Node CLI imports the SDK; the browser tools (`anchor.html`, `verify.js`) inline the identical SPEC §3–§4 algorithm because a static page has no build step. Includes the solved WalletConnect-v1 browser-bundling gotcha (`build-anchor-deps.sh`) and identity-pinning (`proof-identity.json`, §9.1). The live consumer is `stevekirton.com` (namespace `sk`, now anchoring on mainnet).
 
 ---
 
