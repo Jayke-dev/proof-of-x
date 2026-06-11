@@ -7,6 +7,8 @@ pip install proof-of-x            # hash + verify: pure standard library, zero d
 pip install "proof-of-x[anchor]"  # adds py-algorand-sdk for the on-chain anchor side
 ```
 
+> **Not on PyPI yet.** From a clone of [the repo](https://github.com/Jayke-dev/proof-of-x): `pip install ./packages/python` (add `[anchor]` for the on-chain side), or run straight against the source with `PYTHONPATH=src` — see the [Tests](#tests) section below.
+
 ## Quickstart
 
 ```python

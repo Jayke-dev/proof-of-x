@@ -8,6 +8,8 @@ npx @kirkelabs/proof-of-x-cli hash ./post.md --url https://example.com/p/1 --id 
 npm i -g @kirkelabs/proof-of-x-cli
 ```
 
+> **Not on npm yet.** From a clone of [the repo](https://github.com/Jayke-dev/proof-of-x): run `npm install && npm run build --workspace packages/js` once, then either `cd packages/cli && npm link` for a global `pox`, or run it directly with `node packages/cli/bin/pox.mjs …`. See the root [README → Use it from a clone](https://github.com/Jayke-dev/proof-of-x#use-it-from-a-clone-before-npmpypi-publish).
+
 ## Commands
 
 ### `pox hash <file>`
