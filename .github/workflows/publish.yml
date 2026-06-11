@@ -1,0 +1,47 @@
+name: Publish
+
+# Publishes the npm packages (@kirkelabs/proof-of-x and …-cli). Gated: runs only
+# on a manual dispatch or a published GitHub Release, and only if the NPM_TOKEN
+# secret is set. The @kirkelabs npm scope must be registered first (see RELEASING.md).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Pack only, do not publish'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace packages/js
+      - run: npm test --workspaces --if-present
+      - name: Publish (or pack on dry-run)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN not set — skipping publish. Register the @kirkelabs scope and add the secret (see RELEASING.md)."
+            exit 0
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            npm pack --workspace packages/js --workspace packages/cli
+          else
+            npm publish --workspace packages/js --provenance --access public
+            npm publish --workspace packages/cli --provenance --access public
+          fi
