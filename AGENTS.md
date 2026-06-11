@@ -27,16 +27,18 @@ The protocol generalises an existing production system at [TheMarketingMachine](
 | Golden vectors emitted | `packages/js/tests/golden.json` | `0825c73` |
 | SPEC §5 namespace-table fix (was `tmm-proof`, now `tmm`) | `SPEC.md` | `0825c73` |
 | This handover doc | `AGENTS.md`, `CLAUDE.md` | (this commit) |
-| `examples/static-site/` — end-to-end workflow (hash → browser-anchor → embed → verify) | `examples/static-site/` | (PR `examples/static-site-workflow`) |
+| `examples/static-site/` — end-to-end workflow (hash → browser-anchor → embed → verify) | `examples/static-site/` | (merged to `main`) |
+| Python SDK `proof-of-x@0.1.0` — 22 tests, golden cross-check vs JS | `packages/python/` | (PR `feat/python-cli-ci-spec`) |
+| CLI `@kirkelabs/proof-of-x-cli@0.1.0` — `pox` hash/anchor/verify, 6 tests | `packages/cli/` | (PR `feat/python-cli-ci-spec`) |
+| CI (JS on Node 20/22, Python on 3.8–3.12) + gated publish workflow | `.github/workflows/` | (PR `feat/python-cli-ci-spec`) |
+| SPEC §8 real digests transcribed; **v1.0 frozen** (Draft→Final) | `SPEC.md` | (PR `feat/python-cli-ci-spec`) |
+| Opt-in Algorand testnet integration test | `packages/js/tests/integration.test.ts` | (PR `feat/python-cli-ci-spec`) |
+| Prestige docs: README badges/quickstarts, CONTRIBUTING, SECURITY, RELEASING | repo root | (PR `feat/python-cli-ci-spec`) |
 
-**Not yet shipped:**
+**Not yet shipped (needs a human):**
 
-- Python SDK (`packages/python/`) — design committed in the original plan, not built.
-- CLI package (`packages/cli/`) — wraps the JS SDK; deferred.
-- GitHub Actions (`.github/workflows/test.yml`, `publish.yml`) — deferred until first external PR or first publish.
-- npm publish under `@kirkelabs` scope — scope not registered yet.
-- SPEC §8 with real digests — placeholders still in place; the real digests live in `packages/js/tests/golden.json` and need to be transcribed in a 5-min commit.
-- Integration test against Algorand testnet (round-trip anchor → verify) — opt-in via `INTEGRATION_TEST_MNEMONIC`, not wired up yet.
+- **npm/PyPI publication** under the `@kirkelabs` scope — the scope isn't registered. The gated publish workflow (`.github/workflows/publish.yml`) and [`RELEASING.md`](RELEASING.md) are ready; a maintainer must register the scope, add the `NPM_TOKEN` secret, then cut a Release. The workflow safely no-ops until then.
+- A **PyPI publish job** for the Python SDK (npm side is wired; Python is documented in RELEASING.md but has no Actions job yet — add once the PyPI project/Trusted-Publisher exists).
 
 ---
 
@@ -168,31 +170,26 @@ Verified independently: `echo -n '||' | sha256sum` produces `565d240f…` (the e
 
 ## Outstanding TODOs
 
-Ordered by leverage; pick from the top if the user hasn't directed you elsewhere.
+As of PR `feat/python-cli-ci-spec`, all reference-implementation TODOs are done. The only remaining item needs a human (npm scope). History kept for context:
 
-1. **SPEC §8: replace placeholder digests with real values** (~5 min). The four `(placeholder — see §8.1 NOTE)` lines in `SPEC.md §8.1–§8.4` need the hashes from `packages/js/tests/golden.json`. This is the highest-leverage doc improvement: it freezes the wire format and gives third-party implementers golden vectors to test against.
-2. **Python SDK** (`packages/python/`). Port `hashContent` and `verify` to Python. Use the same golden.json as the JS SDK so the two implementations are guaranteed-equivalent. Sources to mirror:
-   - `packages/js/src/hash.ts` → `proof_of_x/hash.py`
-   - `packages/js/src/verify.ts` → `proof_of_x/verify.py`
-   - Anchor side (`anchor.py`) uses `py-algorand-sdk` to build the txn.
-3. **CLI package** (`packages/cli/`). Thin wrapper. `pox hash <file>`, `pox anchor <file> --network testnet`, `pox verify <file> <tx_id> --sender <addr> --network testnet`.
-4. **GitHub Actions:** `.github/workflows/test.yml` (run `npm install && npm test --workspaces` on PR). Add `publish.yml` only after the npm scope is registered and the first version is ready.
-5. **npm scope registration.** `@kirkelabs` must be created on npmjs.com before `npm publish`. Free for OSS — `npm login` as the Kirke Labs npm account, then `npm org create kirkelabs`.
-6. **Integration test against Algorand testnet** (opt-in). Test wallet mnemonic in `INTEGRATION_TEST_MNEMONIC` env. Test: anchor a known string, poll indexer until visible, verify, assert `{valid: true}`. Then tamper, re-verify, assert `note-mismatch`. Skip by default.
+1. ~~**SPEC §8 real digests.**~~ ✅ Transcribed from `golden.json`; §8.1 cleaned; spec promoted **Draft → v1.0 Final** (verify: `printf '||' | sha256sum` → `565d240f…`).
+2. ~~**Python SDK** (`packages/python/`).~~ ✅ `hash`/`namespace`/`verify`/`anchor`, stdlib-only for hash+verify, lazy `py-algorand-sdk` for anchor. 22 unittest cases; `test_golden.py` cross-checks the JS `golden.json`.
+3. ~~**CLI package** (`packages/cli/`).~~ ✅ `pox hash/anchor/verify`, mainnet/testnet presets, signing key read **only** from `POX_MNEMONIC`, `--dry-run`. 6 tests (incl. a real `pox hash` → golden shell-out).
+4. ~~**GitHub Actions.**~~ ✅ `ci.yml` (JS on Node 20/22, Python on 3.8–3.12, build + typecheck + test) and a **gated** `publish.yml` (release/dispatch, no-ops without `NPM_TOKEN`).
+5. **npm scope registration (HUMAN — the only blocker to publishing).** `@kirkelabs` must be created on npmjs.com: `npm login` as the Kirke Labs account → `npm org create kirkelabs` → add the `NPM_TOKEN` repo secret → cut a GitHub Release. Full steps in [`RELEASING.md`](RELEASING.md).
+6. ~~**Integration test (opt-in).**~~ ✅ `packages/js/tests/integration.test.ts` — testnet anchor → poll → verify `{valid:true}` → tamper → `note-mismatch`. Gated on `INTEGRATION_TEST_MNEMONIC`; skipped by default so `npm test` stays green.
 7. ~~**Examples directory.**~~ ✅ Shipped in `examples/static-site/` (PR `examples/static-site-workflow`). Built as a **plain static site, not Astro** as the original note suggested — deliberate: the example demonstrates content provenance with zero framework/build, which matches the SDK's dependency-light ethos and makes the browser anchor/verify tools copy-pasteable into any site. The Node CLI imports the SDK; the browser tools (`anchor.html`, `verify.js`) inline the identical SPEC §3–§4 algorithm because a static page has no build step. Includes the solved WalletConnect-v1 browser-bundling gotcha (`build-anchor-deps.sh`) and identity-pinning (`proof-identity.json`, §9.1). The live consumer is `stevekirton.com` (namespace `sk`, now anchoring on mainnet).
 
 ---
 
-## Open spec questions (revisit before v1.0 freeze)
+## Spec questions — resolved at the v1.0 freeze
 
-These are deliberate ambiguities in the current draft that may need to be resolved before v1.0 is locked.
+These were the open ambiguities; all are resolved for v1.0 (any reopening is a **v2** discussion per SPEC §6, not a v1 change).
 
-- **Chain identifier in the wire format.** Today the wire format is implicitly Algorand (verifier uses an Algorand indexer URL). Should the note include a chain identifier so a single namespace can span multiple chains? Argument for: future-proofing. Against: complicates v1, and the verification spec assumes one chain anyway.
-- **Convention vs. requirement: should namespaces end in `-proof`?** SPEC §3.3 says the `-proof:sha256:` suffix is part of the wire format, so namespaces themselves don't need to. But every reserved namespace in §5 implicitly produces notes ending in `…-proof:sha256:…` because the suffix duplicates the convention. Either:
-  - (a) leave as-is — `-proof` is a wire-format genre marker, not a namespace requirement;
-  - (b) require namespaces to NOT end in `-proof` to prevent confusing `xxx-proof-proof:` if someone misreads §3.3.
-- **Replay-protection / nonce inside the hash input?** Currently the same content + URL + ID produces the same hash, so anyone could re-anchor someone else's hash from their own wallet. The verifier catches it via the `sender-mismatch` check, but a stricter spec could require a nonce in the hash input. Today the answer is "applications add a nonce in `resource_id` if they care."
-- **Maximum content size.** Algorand's note field is 1024 bytes; the note string is at most 93 bytes; the content itself can be arbitrary because it's hashed off-chain. No spec limit needed, but maybe a SHOULD-recommendation about IPFS-CID for very large content.
+- **Chain identifier in the wire format** → **deferred to v2.** v1 is Algorand-implicit (verifier uses an Algorand indexer). SPEC §7 already documents chain-independence in principle; adding a chain tag to the note is a v2 concern.
+- **Should namespaces end in `-proof`?** → **resolved (a):** `-proof:sha256:` is a wire-format genre marker, not a namespace requirement. SPEC §5 makes this explicit (`tmm`, not `tmm-proof`). No regex change.
+- **Replay-protection / nonce in the hash input?** → **resolved:** out of scope for v1. The verifier's `sender` check defeats impersonation; applications that need uniqueness add a nonce/salt in `resource_id` or `media_commitment` (SPEC §9.3–§9.4).
+- **Maximum content size** → **resolved:** no spec limit (content is hashed off-chain). SPEC §9.3 carries the salt/IPFS-CID guidance for large or low-entropy content.
 
 ---
 

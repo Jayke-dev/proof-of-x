@@ -1,65 +1,93 @@
 # proof-of-x
 
-Cryptographic chronology proof for arbitrary digital content using public-blockchain anchoring. Compute a SHA-256 hash of canonical content, write the hash into a 0-ALGO Algorand transaction note, and any third party can verify years later that the content existed in that form at the moment the transaction confirmed.
+[![CI](https://github.com/Jayke-dev/proof-of-x/actions/workflows/ci.yml/badge.svg)](https://github.com/Jayke-dev/proof-of-x/actions/workflows/ci.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Spec: CC0](https://img.shields.io/badge/spec-CC0-lightgrey.svg)](SPEC.md)
+[![Spec: v1.0](https://img.shields.io/badge/spec-v1.0%20final-success.svg)](SPEC.md)
 
-**Status:** spec v1.0 draft. Reference SDKs not yet published.
+**Cryptographic chronology proofs for digital content, anchored on Algorand.**
 
-## What this is
+Hash your content with a canonical algorithm, write the hash into the note of a 0-ALGO self-payment, and anyone can prove — years later, without trusting you or your server — that *this exact content existed, signed by this wallet, no later than the moment that transaction confirmed.*
 
-- A one-page protocol spec ([SPEC.md](SPEC.md)) — CC0, freezable, chain-agnostic in principle, Algorand-default for cost reasons.
-- Reference SDKs (planned): `@kirkelabs/proof-of-x` (JS/TS, browser + Node) and `kirkelabs-proof-of-x` (Python).
-- A CLI for one-off anchoring and verification (planned): `@kirkelabs/proof-of-x-cli`.
-
-## What this is not
-
-- A smart contract. Proof-of-x uses plain payment transactions; no contract state is involved.
-- Multi-chain in v1.0. The wire format is chain-agnostic but the reference SDKs target Algorand only. Other chains can ship their own SDKs implementing the same spec.
-- A hosted service. Anchoring and verification are pure functions; you run them yourself. A hosted convenience layer may exist separately.
-
-## Use cases
-
-- **Thought-leadership chronology** — prove an essay existed on your site on a given date, before AI-attribution disputes are routine.
-- **Marketing post provenance** — every published post gets a tamper-proof receipt (this is the original [TheMarketingMachine](https://www.themarketingmachine.app) use case).
-- **Audit trails** — bank-statement anchoring, accounting attestations, regulatory submissions where chronology matters.
-- **Document timestamping** — contracts, releases, internal memos.
-
-## Quick conceptual example
+It's three small functions: **hash → anchor → verify**. No smart contract, no backend, no token.
 
 ```
-content        = "Marketing is changing under AI. Here's how I see it..."
-canonical_url  = "https://www.stevekirton.com/articles/marketing-under-ai"
-resource_id    = "marketing-under-ai-2026-06"
-
-hash_input     = content || "|" || canonical_url || "|" || resource_id
-hash           = SHA-256(hash_input)  →  "9e8a4b...lowercase hex..."
-
-txn_note       = "sk-proof:sha256:9e8a4b..."
-txn            = 0-ALGO self-payment with txn_note in the note field
-
-→ Algorand confirms the transaction in under 3 seconds.
-→ Anyone can fetch the txn via an indexer, decode the note,
-   re-hash the original content, and verify the match.
+SHA-256(NFC(content) | NFC(url) | NFC(id))  →  note "ns-proof:sha256:<hash>"  →  0-ALGO self-payment
+                                                                                        ↓
+            anyone re-hashes the content, fetches the txn, compares the note  ←  Algorand (≈3s, ≈$0.0002)
 ```
 
-## Licensing
+## Packages
 
-- **SPEC.md** — [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Implement freely.
-- **Source code / SDKs / examples** — [MIT](LICENSE). Use commercially.
-
-## Status of reference implementations
-
-| Package | Language | Status |
+| Package | What | Status |
 | --- | --- | --- |
-| `@kirkelabs/proof-of-x` | TypeScript (browser + Node) | Not yet published |
-| `kirkelabs-proof-of-x` | Python 3.10+ | Not yet published |
-| `@kirkelabs/proof-of-x-cli` | Node CLI | Not yet published |
+| [`@kirkelabs/proof-of-x`](packages/js) | TypeScript SDK (browser + Node) — `hashContent` / `anchor` / `verify` | v0.1.0 · 52 tests |
+| [`proof-of-x`](packages/python) (Python) | Python SDK — stdlib-only hash + verify; optional algosdk for anchoring | v0.1.0 · 22 tests |
+| [`@kirkelabs/proof-of-x-cli`](packages/cli) | `pox` CLI — hash, anchor, and verify from the terminal | v0.1.0 |
+| [examples/static-site](examples/static-site) | End-to-end reference: fingerprint → browser-anchor (Pera) → verify | working |
 
-Reference implementations will be derived from the existing production code at [TheMarketingMachine](https://github.com/Casalotto-Org/TheMarketingMachine) (`projects/TheMarketingMachine-frontend/src/utils/proofOfPost.ts` for anchoring, `projects/TheMarketingMachine-backend/routers/content.py` for verification) once the spec is reviewed and frozen.
+Both SDKs are cross-validated against the **same golden vectors** ([SPEC §8](SPEC.md)): identical inputs produce identical SHA-256 across TypeScript and Python. The wire format is **frozen at v1.0**.
+
+> npm/PyPI publication is pending registration of the `@kirkelabs` scope (see [RELEASING.md](RELEASING.md)). Until then, use the packages from this repo.
+
+## Quickstart
+
+**TypeScript**
+```ts
+import { hashContent, verify } from '@kirkelabs/proof-of-x'
+const hash = await hashContent({ content, canonicalUrl, resourceId })  // 64-char hex
+const result = await verify({ content, canonicalUrl, resourceId, namespace,
+  expectedSender, txId, indexerUrl })   // { valid: true } | { valid: false, reason }
+```
+
+**Python**
+```python
+from proof_of_x import hash_content, verify
+h = hash_content(content="Hello world.", canonical_url="https://example.com/p/1", resource_id="p1")
+```
+
+**CLI**
+```bash
+pox hash ./post.md --url https://example.com/p/1 --id p1            # fingerprint
+pox anchor ./post.md --network testnet --dry-run                    # preview the anchor
+pox verify ./post.md --sender <ADDR> --tx <TXID> --network mainnet  # verify
+```
+
+## In production
+
+| Namespace | Adopter | Use |
+| --- | --- | --- |
+| `tmm` | [TheMarketingMachine](https://www.themarketingmachine.app) | Tamper-proof receipts for published marketing posts (predates the spec). |
+| `sk` | [stevekirton.com](https://www.stevekirton.com/verify/) | Thought-leadership articles anchored on **Algorand mainnet** — verify any of them live. |
+
+Reserve a namespace by PR to [SPEC §5](SPEC.md). Anyone can adopt the protocol — it's CC0.
+
+## What it proves — and doesn't
+
+A valid anchor proves the wallet holder knew the hashed content at or before a specific block, in that exact byte-form. It does **not** assert real-world identity (bind that yourself — see [§9.1](SPEC.md)), authorship, or originality of ideas. Full threat model in [SECURITY.md](SECURITY.md) and SPEC §9.
+
+## Repository layout
+
+```
+proof-of-x/
+├── SPEC.md                  # the protocol (CC0, v1.0 final) — the authoritative artifact
+├── packages/
+│   ├── js/                  # @kirkelabs/proof-of-x      (TypeScript)
+│   ├── python/              # proof-of-x                 (Python)
+│   └── cli/                 # @kirkelabs/proof-of-x-cli  (pox)
+├── examples/static-site/    # end-to-end provenance for a plain static site
+└── .github/workflows/       # CI (test matrix) + gated publish
+```
 
 ## Contributing
 
-The spec is the most important artifact. Issues and PRs that tighten the spec, add test vectors, or document edge cases are welcome before any SDK code lands.
+The spec is the most important artifact — issues/PRs that tighten it, add test vectors, or reserve a namespace are especially welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities per [SECURITY.md](SECURITY.md).
+
+## Licensing
+
+- **[SPEC.md](SPEC.md)** — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Reimplement freely, no attribution required.
+- **Code / SDKs / examples** — [MIT](LICENSE). Use commercially.
 
 ## Maintained by
 
-[Kirke Labs](https://www.kirkelabs.com) — the transparency infrastructure company. Contact: `info@kirkelabs.com`.
+[Kirke Labs](https://www.kirkelabs.com) — transparency infrastructure. `info@kirkelabs.com`.
