@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "proof-of-x"
+version = "0.1.0"
+description = "Reference Python SDK for the proof-of-x v1.0 protocol — cryptographic chronology proofs for digital content via Algorand transaction anchoring."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kirke Labs", email = "info@kirkelabs.com" }]
+keywords = [
+    "algorand",
+    "proof-of-post",
+    "proof-of-x",
+    "cryptographic-timestamp",
+    "chronology",
+    "content-anchoring",
+    "kirkelabs",
+]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+anchor = ["py-algorand-sdk>=2,<3"]
+
+[project.urls]
+Homepage = "https://github.com/Jayke-dev/proof-of-x"
+Repository = "https://github.com/Jayke-dev/proof-of-x"
+Specification = "https://github.com/Jayke-dev/proof-of-x/blob/main/SPEC.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/proof_of_x"]
