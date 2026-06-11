@@ -28,7 +28,7 @@ SHA-256(NFC(content) | NFC(url) | NFC(id))  →  note "ns-proof:sha256:<hash>"  
 
 Both SDKs are cross-validated against the **same golden vectors** ([SPEC §8](SPEC.md)): identical inputs produce identical SHA-256 across TypeScript and Python. The wire format is **frozen at v1.0**.
 
-> npm/PyPI publication is pending registration of the `@kirkelabs` scope (see [RELEASING.md](RELEASING.md)). Until then, use the packages from this repo.
+> The one-line installs above are pending registration of the `@kirkelabs` npm scope / PyPI project (see [RELEASING.md](RELEASING.md)). Until they're published, run everything **[straight from a clone](#use-it-from-a-clone-before-npmpypi-publish)** — it's the exact path CI validates on every commit.
 
 ## Quickstart
 
@@ -52,6 +52,36 @@ pox hash ./post.md --url https://example.com/p/1 --id p1            # fingerprin
 pox anchor ./post.md --network testnet --dry-run                    # preview the anchor
 pox verify ./post.md --sender <ADDR> --tx <TXID> --network mainnet  # verify
 ```
+
+## Use it from a clone (before npm/PyPI publish)
+
+Until the packages are on npm/PyPI, this is the supported way to use them — and it's exactly what CI runs on a clean checkout, so it's guaranteed to work:
+
+```bash
+git clone https://github.com/Jayke-dev/proof-of-x && cd proof-of-x
+npm install                            # links the workspaces, pulls algosdk
+npm run build --workspace packages/js  # builds the TypeScript SDK → dist/
+```
+
+Then, per package:
+
+- **TypeScript SDK** — import the built workspace package, or pull it into another project with `npm link`:
+  ```bash
+  cd packages/js && npm link
+  cd /your/project && npm link @kirkelabs/proof-of-x   # now `import … from '@kirkelabs/proof-of-x'` works
+  ```
+- **CLI (`pox`)** — run it directly, or link it onto your PATH:
+  ```bash
+  node packages/cli/bin/pox.mjs hash ./post.md --url https://example.com/p/1 --id p1
+  cd packages/cli && npm link        # …or get a global `pox`
+  ```
+- **Python SDK** — zero-install for hashing/verifying, or an editable install for real use:
+  ```bash
+  cd packages/python
+  PYTHONPATH=src python3 -c "from proof_of_x import hash_content; print(hash_content('hi','',''))"
+  pip install ./packages/python      # …or install it (add [anchor] for the on-chain side)
+  ```
+- **Verifying needs nothing built.** Verification is pure public data (content + signer + txid + an indexer). Open [`examples/static-site`](examples/static-site) and serve `web/` to check a proof in the browser, or use `pox verify` / the SDK `verify()`.
 
 ## In production
 

@@ -16,6 +16,8 @@ npm install @kirkelabs/proof-of-x algosdk
 
 `algosdk` is a peer dependency — the consumer controls the version.
 
+> **Not on npm yet.** From a clone of [the repo](https://github.com/Jayke-dev/proof-of-x): run `npm install && npm run build --workspace packages/js`, then either import the built workspace package or `npm link` it into your project. See the root [README → Use it from a clone](https://github.com/Jayke-dev/proof-of-x#use-it-from-a-clone-before-npmpypi-publish).
+
 ## Usage
 
 ```ts
