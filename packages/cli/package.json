@@ -1,0 +1,43 @@
+{
+  "name": "@kirkelabs/proof-of-x-cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for the proof-of-x v1.0 protocol — hash, anchor, and verify cryptographic chronology proofs from your terminal.",
+  "type": "module",
+  "bin": {
+    "pox": "./bin/pox.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@kirkelabs/proof-of-x": "*",
+    "algosdk": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "keywords": [
+    "algorand",
+    "proof-of-x",
+    "cli",
+    "cryptographic-timestamp",
+    "chronology",
+    "content-anchoring",
+    "kirkelabs"
+  ],
+  "homepage": "https://github.com/Jayke-dev/proof-of-x/tree/main/packages/cli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jayke-dev/proof-of-x",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
