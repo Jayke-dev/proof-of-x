@@ -6,7 +6,7 @@
 
 # proof-of-x — Protocol Specification v1.0
 
-**Status:** Draft. Targeting v1.0 freeze after one cycle of implementation feedback from the reference SDKs.
+**Status:** Final (v1.0). The wire format is frozen, having completed the implementation-feedback cycle: two independent reference SDKs (TypeScript and Python) cross-validate against the §8 golden vectors. Breaking changes ship only as v2.0 (§6).
 
 **Editor:** Kirke Labs (`info@kirkelabs.com`).
 
@@ -204,12 +204,11 @@ canonical_url  = ""
 resource_id    = ""
 media          = (omitted)
 
-hash_input     = "||"  (3 bytes: 0x7C 0x7C — wait, only TWO separators between three empty fields)
-hash_input     = ""  || 0x7C ||  ""  || 0x7C ||  ""    →   bytes: [0x7C, 0x7C]
-SHA-256        = c01d5d2f8a93bb6f73f0bd80fa07e8eb2c80b13b51fb0fb8c3a1c8e7e6c2b5e6f
+hash_input     = "" || 0x7C || "" || 0x7C || ""   →   bytes: [0x7C, 0x7C]   (two separators, no trailing)
+SHA-256        = 565d240f5343e625ae579a4d45a770f1f02c6368b5ed4d06da4fbe6f47c28866
 ```
 
-> **NOTE:** the hex digest above is a placeholder pending validation by the reference SDK's golden-vector tests. Implementations **MUST** validate against the SDK-emitted vectors, not against this draft. The bracketing structure (two separators, no trailing) is normative.
+> **Validated.** This digest is emitted by the reference SDKs' golden-vector tests (`packages/js/tests/golden.json`) and cross-checked by both the TypeScript and Python implementations. Reproduce it directly with `printf '||' | sha256sum`. The bracketing structure (two separators, no trailing separator) is normative.
 
 ### 8.2 Typical text post
 
@@ -222,7 +221,7 @@ media          = (omitted)
 hash_input bytes:
   "Hello world." || 0x7C || "https://example.com/posts/1" || 0x7C || "post-1"
 
-SHA-256        = (placeholder — see §8.1 NOTE)
+SHA-256        = 934b0a40de486d9b25e66531a6629c305dfc1cde6c521105f3e0725fd9c4804c
 ```
 
 ### 8.3 Unicode requiring NFC
@@ -237,7 +236,7 @@ After NFC normalization, "café" → single-codepoint U+00E9 (é).
 hash_input bytes (UTF-8 of normalized form):
   0x63 0x61 0x66 0xC3 0xA9 || 0x7C || "" || 0x7C || ""
 
-SHA-256        = (placeholder — see §8.1 NOTE)
+SHA-256        = 7cb6e9d6fe12de32b12ae80168b302cbd1eee830b9e718674b8aae07cf6e5b90
 ```
 
 Verifiers that fail to apply NFC will hash differing byte-sequences for `"café"` typed two ways, producing non-interoperable proofs. This is the most common spec-conformance trap.
@@ -254,7 +253,7 @@ hash_input bytes:
   "Photo of the launch." || 0x7C || "https://example.com/p/42" || 0x7C || "42" || 0x7C
   || "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 
-SHA-256        = (placeholder — see §8.1 NOTE)
+SHA-256        = caef82aef22304dd655f711b53043847b5591ed33903631b117f9afb3e651438
 ```
 
 ## 9. Security considerations
@@ -295,4 +294,5 @@ Proof-of-x derives from the existing production proof-of-post implementation in 
 
 ## 11. Change log
 
+- **v1.0** — Wire format frozen. The §8 test vectors are populated with validated digests and cross-checked by two reference SDKs (`@kirkelabs/proof-of-x` for TypeScript and `proof-of-x` for Python). No normative change from v1.0-draft — only the placeholder digests were resolved and the spec promoted from Draft to Final.
 - **v1.0-draft** — Initial draft. Pending implementation feedback from reference SDKs and one cycle of test-vector validation.
